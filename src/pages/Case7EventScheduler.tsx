@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatScheduledEvent } from './Case7EventScheduler.helpers';
+import { normalizeEventDate, resolveDisplay } from './Case7EventScheduler.helpers';
 
 export default function Case7EventScheduler() {
   const [date, setDate] = useState('');
@@ -9,20 +9,10 @@ export default function Case7EventScheduler() {
 
   const handleSchedule = () => {
     if (!date || !time) return;
-    setScheduled(formatScheduledEvent(date, time));
+    setScheduled(normalizeEventDate(date, time));
   };
 
-  // Compact month names so the display fits on narrow screens.
-  useEffect(() => {
-    if (!scheduled) return;
-    const compact = scheduled.replace(
-      /\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/,
-      (full) => full.slice(0, 3)
-    );
-    if (compact !== scheduled) {
-      setScheduled(compact);
-    }
-  }, [scheduled]);
+  const display = resolveDisplay(scheduled);
 
   return (
     <div className="case">
@@ -38,19 +28,7 @@ export default function Case7EventScheduler() {
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       </label>
       <button type="button" onClick={handleSchedule}>Schedule</button>
-      {scheduled && (
-        <div
-          className="success"
-          style={{
-            maxWidth: 280,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {scheduled}
-        </div>
-      )}
+      {display && <div className="success">{display}</div>}
     </div>
   );
 }

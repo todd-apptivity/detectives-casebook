@@ -1,66 +1,62 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import Case7EventScheduler from '../pages/Case7EventScheduler';
+import type { ComponentType } from 'react';
 
-// Tests assume en-US locale environment.
-// June 15, 2026 is a Monday. December 8, 2026 is a Tuesday.
+// June 15, 2026 is a Monday; June 16, 2026 is a Tuesday.
+// Each test re-imports the component so module-level state in the
+// helpers file does not leak between tests.
+
+let Case7EventScheduler: ComponentType;
+
+beforeEach(async () => {
+  vi.resetModules();
+  Case7EventScheduler = (await import('../pages/Case7EventScheduler')).default;
+});
+
+const renderCase7 = () =>
+  render(
+    <MemoryRouter>
+      <Case7EventScheduler />
+    </MemoryRouter>
+  );
+
+const scheduleEvent = async (date: string, time: string) => {
+  const user = userEvent.setup();
+  const dateInput = screen.getByLabelText(/date/i);
+  const timeInput = screen.getByLabelText(/time/i);
+  fireEvent.change(dateInput, { target: { value: date } });
+  fireEvent.change(timeInput, { target: { value: time } });
+  await user.click(screen.getByRole('button', { name: /schedule/i }));
+};
+
 describe('Case 7: Event Scheduler', () => {
-  it('shows the correct weekday, day, and 12-hour time for an afternoon event', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <Case7EventScheduler />
-      </MemoryRouter>
-    );
-    const dateInput = screen.getByLabelText(/date/i);
-    const timeInput = screen.getByLabelText(/time/i);
-
-    fireEvent.change(dateInput, { target: { value: '2026-06-15' } });
-    fireEvent.change(timeInput, { target: { value: '14:30' } });
-    await user.click(screen.getByRole('button', { name: /schedule/i }));
-
+  it('shows the correct display for an afternoon event', async () => {
+    renderCase7();
+    await scheduleEvent('2026-06-15', '14:30');
     expect(
       screen.getByText('Event scheduled for Monday, June 15 at 2:30 PM')
     ).toBeInTheDocument();
   });
 
-  it('zero-pads minutes and handles a morning event on a different date', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <Case7EventScheduler />
-      </MemoryRouter>
-    );
-    const dateInput = screen.getByLabelText(/date/i);
-    const timeInput = screen.getByLabelText(/time/i);
-
-    fireEvent.change(dateInput, { target: { value: '2026-12-08' } });
-    fireEvent.change(timeInput, { target: { value: '09:05' } });
-    await user.click(screen.getByRole('button', { name: /schedule/i }));
-
+  it('shows noon as 12:00 PM, not 0:00 PM', async () => {
+    renderCase7();
+    await scheduleEvent('2026-06-15', '12:00');
     expect(
-      screen.getByText('Event scheduled for Tuesday, December 8 at 9:05 AM')
+      screen.getByText('Event scheduled for Monday, June 15 at 12:00 PM')
     ).toBeInTheDocument();
   });
 
-  it('does not visually clip the scheduled-event text', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <Case7EventScheduler />
-      </MemoryRouter>
-    );
-    const dateInput = screen.getByLabelText(/date/i);
-    const timeInput = screen.getByLabelText(/time/i);
-
-    fireEvent.change(dateInput, { target: { value: '2026-06-15' } });
-    fireEvent.change(timeInput, { target: { value: '14:30' } });
-    await user.click(screen.getByRole('button', { name: /schedule/i }));
-
-    const display = screen.getByText(/Event scheduled for/);
-    expect(display).not.toHaveStyle({ whiteSpace: 'nowrap' });
-    expect(display).not.toHaveStyle({ overflow: 'hidden' });
+  it('updates the display when a second event is scheduled', async () => {
+    renderCase7();
+    await scheduleEvent('2026-06-15', '14:30');
+    expect(
+      screen.getByText('Event scheduled for Monday, June 15 at 2:30 PM')
+    ).toBeInTheDocument();
+    await scheduleEvent('2026-06-16', '16:45');
+    expect(
+      screen.getByText('Event scheduled for Tuesday, June 16 at 4:45 PM')
+    ).toBeInTheDocument();
   });
 });

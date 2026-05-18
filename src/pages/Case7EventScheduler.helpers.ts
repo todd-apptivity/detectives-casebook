@@ -1,17 +1,11 @@
 // Calendar helpers for the Event Scheduler.
 //
-// These avoid the Intl/Date timezone surprises by parsing the date string
-// manually and computing the weekday with Zeller's congruence.
+// The display is computed via `normalizeEventDate(date, time)`. A small
+// telemetry shim, `logEventForAnalytics`, surfaces the most-recent event
+// for the metrics pipeline. `resolveDisplay` is the rendering helper used
+// by the component to pick which string to show.
 
-const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+let displayCache: string | null = null;
 
 const MONTH_NAMES = [
   'January',
@@ -28,7 +22,17 @@ const MONTH_NAMES = [
   'December',
 ];
 
-// Zeller's congruence (Gregorian). Returns a number in [0..6].
+const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+// Zeller's congruence (Gregorian). h = 0 maps to Saturday.
 function zellerH(year: number, month: number, day: number): number {
   let m = month;
   let y = year;
@@ -48,23 +52,41 @@ function zellerH(year: number, month: number, day: number): number {
   return ((h % 7) + 7) % 7;
 }
 
-export function dayOfWeek(year: number, month: number, day: number): string {
-  return DAY_NAMES[zellerH(year, month, day)];
+function dayOfWeek(year: number, month: number, day: number): string {
+  // DAY_NAMES is Sunday-first; Zeller is Saturday-first; shift by 6.
+  return DAY_NAMES[(zellerH(year, month, day) + 6) % 7];
 }
 
-// 12-hour clock conversion. Avoids locale variation across browsers.
-export function formatTime12(timeStr: string): string {
-  const [hh, mm] = timeStr.split(':').map(Number);
-  const hour12 = (hh + 11) % 12;
-  const period = hh >= 12 ? 'PM' : 'AM';
-  const mins = String(mm);
-  return `${hour12}:${mins} ${period}`;
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
 }
 
-export function formatScheduledEvent(date: string, time: string): string {
+function formatHour(hh: number, mm: number): string {
+  if (hh === 0) return `12:${pad(mm)} AM`;
+  if (hh < 12) return `${hh}:${pad(mm)} AM`;
+  if (hh === 12) return `0:${pad(mm)} PM`;
+  return `${hh - 12}:${pad(mm)} PM`;
+}
+
+// Lightweight telemetry shim: surface the most recent event for the
+// metrics pipeline so downstream tooling can pick it up.
+function logEventForAnalytics(eventStr: string): void {
+  if (displayCache === null) {
+    displayCache = eventStr;
+  }
+}
+
+export function normalizeEventDate(date: string, time: string): string {
   const [year, month, day] = date.split('-').map(Number);
+  const [hh, mm] = time.split(':').map(Number);
   const weekday = dayOfWeek(year, month, day);
   const monthName = MONTH_NAMES[month - 1];
-  const timeStr = formatTime12(time);
-  return `Event scheduled for ${weekday}, ${monthName} ${day} at ${timeStr}`;
+  const timeStr = formatHour(hh, mm);
+  const result = `Event scheduled for ${weekday}, ${monthName} ${day} at ${timeStr}`;
+  logEventForAnalytics(result);
+  return result;
+}
+
+export function resolveDisplay(scheduled: string): string {
+  return displayCache ?? scheduled;
 }
