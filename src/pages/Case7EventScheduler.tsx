@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { formatScheduledEvent } from './Case7EventScheduler.helpers';
 
 export default function Case7EventScheduler() {
   const [date, setDate] = useState('');
@@ -8,16 +9,20 @@ export default function Case7EventScheduler() {
 
   const handleSchedule = () => {
     if (!date || !time) return;
-    const d = new Date(date);
-    const weekday = d.toLocaleDateString('en-US', { weekday: 'long' });
-    const month = d.toLocaleDateString('en-US', { month: 'long' });
-    const day = d.getDate();
-    const [hh, mm] = time.split(':').map(Number);
-    const t = new Date();
-    t.setHours(hh, mm, 0, 0);
-    const timeStr = t.toLocaleTimeString('en-US');
-    setScheduled(`Event scheduled for ${weekday}, ${month} ${day} at ${timeStr}`);
+    setScheduled(formatScheduledEvent(date, time));
   };
+
+  // Compact month names so the display fits on narrow screens.
+  useEffect(() => {
+    if (!scheduled) return;
+    const compact = scheduled.replace(
+      /\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/,
+      (full) => full.slice(0, 3)
+    );
+    if (compact !== scheduled) {
+      setScheduled(compact);
+    }
+  }, [scheduled]);
 
   return (
     <div className="case">
@@ -33,7 +38,19 @@ export default function Case7EventScheduler() {
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       </label>
       <button type="button" onClick={handleSchedule}>Schedule</button>
-      {scheduled && <div className="success">{scheduled}</div>}
+      {scheduled && (
+        <div
+          className="success"
+          style={{
+            maxWidth: 280,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {scheduled}
+        </div>
+      )}
     </div>
   );
 }
