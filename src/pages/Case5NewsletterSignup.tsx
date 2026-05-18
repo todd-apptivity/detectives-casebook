@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Case5NewsletterSignup() {
   const [email, setEmail] = useState('');
@@ -11,6 +12,7 @@ export default function Case5NewsletterSignup() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Newsletter Signup</h1>
       <p className="lead">Subscribe with your email.</p>
       <form onSubmit={(e) => e.preventDefault()}>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 // Features:
 // - Add a new todo
@@ -36,6 +37,7 @@ export default function Case6TodoList() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Todo List</h1>
       <p className="lead">Track your daily tasks.</p>
       <div className="row">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 type Status = 'idle' | 'loading' | 'success' | 'failed';
 
@@ -38,6 +39,7 @@ export default function Case2ContactForm() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Contact Form</h1>
       <p className="lead">Send a message to support.</p>
       <form onSubmit={handleSubmit}>

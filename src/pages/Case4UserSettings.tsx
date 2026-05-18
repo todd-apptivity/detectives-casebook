@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 interface Settings {
   displayName: string;
@@ -24,6 +25,7 @@ export default function Case4UserSettings() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>User Settings</h1>
       <p className="lead">Manage your account preferences.</p>
       <div className="summary">

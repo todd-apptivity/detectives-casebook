@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 function recursiveSum(arr: number[], i: number): number {
   return arr[i] + recursiveSum(arr, i + 1);
@@ -41,6 +42,7 @@ export default function Case3ReportGenerator() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Report Generator</h1>
       <p className="lead">Comma-separated numbers in, summary out.</p>
       <label>

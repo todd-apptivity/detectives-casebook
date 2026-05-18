@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Case7EventScheduler() {
   const [date, setDate] = useState('');
@@ -20,6 +21,7 @@ export default function Case7EventScheduler() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Event Scheduler</h1>
       <p className="lead">Pick a date and time for an event.</p>
       <label>

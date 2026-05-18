@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Case1ProfileSaver() {
   const [name, setName] = useState('');
@@ -12,6 +13,7 @@ export default function Case1ProfileSaver() {
 
   return (
     <div className="case">
+      <Link to="/" className="back-link">← Back to cases</Link>
       <h1>Profile Saver</h1>
       <p className="lead">Update your name and email.</p>
       <label>
